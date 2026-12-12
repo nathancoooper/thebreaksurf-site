@@ -3,8 +3,14 @@ import bcrypt from 'bcryptjs';
 import { generateSecret, keyuri } from '@/lib/totp';
 import QRCode from 'qrcode';
 import { listUsers, createUser, signSession, setSessionCookie } from '@/lib/auth';
+import { vaultIsRequired } from '@/lib/vaultAuth';
 
 export async function POST(request: NextRequest) {
+  // No local accounts are created while Vault owns identity.
+  if (vaultIsRequired()) {
+    return NextResponse.json({ error: 'vaultRequired' }, { status: 403 });
+  }
+
   const existing = await listUsers();
   if (existing.length > 0) {
     return NextResponse.json({ error: 'Account already exists' }, { status: 409 });

@@ -3,8 +3,13 @@ import { verifyAuthenticationResponse, type AuthenticationResponseJSON } from '@
 import { findPasskey, passkeyRelyingParty, storedPasskeyCredential, updatePasskeyUsage } from '@/lib/passkeys';
 import { getUserById, setSessionCookie, signSession, verifySession } from '@/lib/auth';
 import { recordLoginAttempt } from '@/lib/loginAudit';
+import { vaultIsRequired } from '@/lib/vaultAuth';
 
 export async function POST(request: NextRequest) {
+  if (vaultIsRequired()) {
+    return NextResponse.json({ error: 'vaultRequired' }, { status: 403 });
+  }
+
   const body = await request.json() as { response?: AuthenticationResponseJSON; state?: string };
   if (!body.response || !body.state) return NextResponse.json({ error: 'Invalid passkey response' }, { status: 400 });
   const passkey = await findPasskey(body.response.id);

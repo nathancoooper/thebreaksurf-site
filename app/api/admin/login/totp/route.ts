@@ -2,8 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verify as verifyTotp } from '@/lib/totp';
 import { verifySession, getUserById, signSession, SESSION_COOKIE, setSessionCookie } from '@/lib/auth';
 import { recordLoginAttempt } from '@/lib/loginAudit';
+import { vaultIsRequired } from '@/lib/vaultAuth';
 
 export async function POST(request: NextRequest) {
+  if (vaultIsRequired()) {
+    return NextResponse.json({ error: 'vaultRequired' }, { status: 403 });
+  }
+
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   if (!token) return NextResponse.json({ error: 'No session' }, { status: 401 });
 

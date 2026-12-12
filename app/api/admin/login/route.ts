@@ -2,13 +2,20 @@ import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { listUsers, getUserByEmail, signSession, setSessionCookie } from '@/lib/auth';
 import { recordLoginAttempt } from '@/lib/loginAudit';
+import { vaultIsRequired } from '@/lib/vaultAuth';
 
 export async function GET() {
   const users = await listUsers();
-  return NextResponse.json({ needsSetup: users.length === 0 });
+  return NextResponse.json({ needsSetup: users.length === 0, vault: vaultIsRequired() });
 }
 
 export async function POST(request: NextRequest) {
+  // Vault is the only sign-in while it is required; the local password path
+  // must refuse rather than remain a side door.
+  if (vaultIsRequired()) {
+    return NextResponse.json({ error: 'vaultRequired' }, { status: 403 });
+  }
+
   const { email, password } = await request.json();
   const user = await getUserByEmail(typeof email === 'string' ? email : '');
 
