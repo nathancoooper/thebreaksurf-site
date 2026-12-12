@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { UniversitySubmission } from '@/types';
-import { getResend, FROM_EMAIL, REPLY_TO, universityDropoffAlertHtml } from '@/lib/resend';
+import { FROM_EMAIL, REPLY_TO, universityDropoffAlertHtml } from '@/lib/email';
+import { sendEmail } from '@/lib/nightmail';
 import { saveSubmission } from '@/lib/universitySubmissions';
 
 const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
@@ -61,7 +62,7 @@ export async function POST(request: NextRequest) {
 
   await saveSubmission(submission);
 
-  await (await getResend()).emails.send({
+  await sendEmail({
     from: FROM_EMAIL,
     replyTo: REPLY_TO,
     to: REPLY_TO,

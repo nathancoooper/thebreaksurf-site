@@ -1,11 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getResend } from '@/lib/resend';
 import { unsubscribeByToken } from '@/lib/subscribers';
 
 // Marketing-only unsubscribe, reached from the link in newsletter emails.
-// Flips the MariaDB flag (ground truth) and, best-effort, the Resend contact.
-// Order/dispatch/review mail never goes through the audience, so this can
-// never mute transactional email.
+// Flips the MariaDB flag, which is ground truth for consent. Order/dispatch/
+// review mail is transactional and is never affected by this.
 
 function page(title: string, message: string): NextResponse {
   const html = `<!DOCTYPE html>
@@ -35,14 +33,6 @@ export async function GET(req: NextRequest) {
 
   if (!email) {
     return page('Link not valid', 'This unsubscribe link has already been used or is no longer valid. If you still want to come off the list, email nathan@thebreaksurf.co.uk.');
-  }
-
-  const audienceId = process.env.RESEND_AUDIENCE_ID;
-  if (audienceId) {
-    const resend = await getResend();
-    await resend.contacts
-      .update({ email, audienceId, unsubscribed: true })
-      .catch(err => console.error('[unsubscribe] resend contact update failed:', err));
   }
 
   return page('You\'re unsubscribed', 'You won\'t get any more marketing emails from us. Order confirmations, dispatch notices and review requests are unaffected — those still arrive as normal.');

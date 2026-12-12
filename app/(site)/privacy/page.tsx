@@ -37,7 +37,7 @@ const SECTIONS = [
     heading: 'Who we share your data with',
     body: [
       'Stripe — to process payments. Stripe is PCI DSS compliant and handles your card details securely. Their privacy policy is at stripe.com/privacy.',
-      'Resend — our email provider. They process your mailing-list email address on our instructions to deliver newsletters; they don\'t use it for their own purposes. Their privacy policy is at resend.com/legal/privacy-policy.',
+      'Nightmail — our email provider (it sends through Amazon SES on our behalf). It processes your email address on our instructions to deliver order, dispatch and marketing email; it doesn\'t use it for its own purposes. Its privacy policy is at nightmail.dev/privacy.',
       'Royal Mail or other carriers — your name and delivery address are passed to the carrier to fulfil your order.',
       'We don\'t sell your data. We don\'t share it with advertisers. We don\'t use third-party analytics services.',
     ],

@@ -1,15 +1,8 @@
-type ResendClient = import('resend').Resend;
+import { sendEmail } from './nightmail';
 
-let _resend: Promise<ResendClient> | null = null;
-
-// Dynamic import keeps the Resend SDK out of the worker's cold-start module
-// evaluation (same rationale as lib/stripe.ts — free tier 10ms CPU budget).
-export function getResend(): Promise<ResendClient> {
-  if (!_resend) {
-    _resend = import('resend').then(m => new m.Resend(process.env.RESEND_API_KEY));
-  }
-  return _resend;
-}
+// Transactional email for the shop. Templates and send helpers live together
+// because every caller wants both; delivery goes through Nightmail (see
+// lib/nightmail.ts). Keep the From address on a domain verified in Nightmail.
 
 export const FROM_EMAIL = 'The Break Surf <orders@thebreaksurf.co.uk>';
 export const REPLY_TO = 'nathan@thebreaksurf.co.uk';
@@ -36,6 +29,7 @@ export interface OrderConfirmationProps {
   subtotal: number;
   shippingAmount: number;
   total: number;
+  idempotencyKey?: string;
   shippingAddress: {
     line1: string;
     line2?: string | null;
@@ -227,6 +221,7 @@ export interface DispatchNotificationProps {
   trackingNumber?: string;
   trackingUrl?: string;
   carrier?: string;
+  idempotencyKey?: string;
 }
 
 export function dispatchNotificationHtml(props: DispatchNotificationProps): string {
@@ -278,24 +273,24 @@ export function dispatchNotificationHtml(props: DispatchNotificationProps): stri
 }
 
 export async function sendOrderConfirmation(props: OrderConfirmationProps) {
-  const resend = await getResend();
-  return resend.emails.send({
+  return sendEmail({
     from: FROM_EMAIL,
     replyTo: REPLY_TO,
     to: props.to,
     subject: `Order confirmed — ${props.orderReference}`,
     html: orderConfirmationHtml(props),
+    idempotencyKey: props.idempotencyKey,
   });
 }
 
 export async function sendDispatchNotification(props: DispatchNotificationProps) {
-  const resend = await getResend();
-  return resend.emails.send({
+  return sendEmail({
     from: FROM_EMAIL,
     replyTo: REPLY_TO,
     to: props.to,
     subject: `Your order is on its way — ${props.orderReference}`,
     html: dispatchNotificationHtml(props),
+    idempotencyKey: props.idempotencyKey,
   });
 }
 
@@ -310,6 +305,7 @@ export interface ReviewRequestProps {
   customerName: string;
   orderReference: string;
   items: ReviewRequestItem[];
+  idempotencyKey?: string;
 }
 
 export function reviewRequestHtml(props: ReviewRequestProps): string {
@@ -442,13 +438,13 @@ export function newOrderAlertHtml(props: NewOrderAlertProps): string {
 }
 
 export async function sendReviewRequest(props: ReviewRequestProps) {
-  const resend = await getResend();
-  return resend.emails.send({
+  return sendEmail({
     from: FROM_EMAIL,
     replyTo: REPLY_TO,
     to: props.to,
     subject: `How's ${props.items[0]?.name ?? 'your order'} working out?`,
     html: reviewRequestHtml(props),
+    idempotencyKey: props.idempotencyKey,
   });
 }
 
@@ -468,6 +464,7 @@ export interface DailyHealthReportProps {
   lastRestart: string;
   salesCount: number;
   salesTotal: number;
+  idempotencyKey?: string;
 }
 
 const BAR_WIDTH = 300;
@@ -572,12 +569,12 @@ export function dailyHealthReportHtml(props: DailyHealthReportProps): string {
 }
 
 export async function sendDailyHealthReport(props: DailyHealthReportProps) {
-  const resend = await getResend();
-  return resend.emails.send({
+  return sendEmail({
     from: FROM_EMAIL,
     to: props.to,
     subject: `Daily health report — ${props.dateLabel}`,
     html: dailyHealthReportHtml(props),
+    idempotencyKey: props.idempotencyKey,
   });
 }
 
@@ -714,6 +711,7 @@ export interface WelcomeSubscriptionProps {
   code: string;
   percent: number;
   unsubscribeUrl: string;
+  idempotencyKey?: string;
 }
 
 export function welcomeSubscriptionHtml(props: WelcomeSubscriptionProps): string {
@@ -767,13 +765,13 @@ export function welcomeSubscriptionHtml(props: WelcomeSubscriptionProps): string
 }
 
 export async function sendWelcomeSubscription(props: WelcomeSubscriptionProps) {
-  const resend = await getResend();
-  return resend.emails.send({
+  return sendEmail({
     from: FROM_EMAIL,
     replyTo: REPLY_TO,
     to: props.to,
     subject: `${props.percent}% off — your welcome code`,
     html: welcomeSubscriptionHtml(props),
+    idempotencyKey: props.idempotencyKey,
   });
 }
 

@@ -2,8 +2,7 @@ import { randomBytes } from 'crypto';
 import { getDb } from './db';
 
 // Newsletter subscribers + a datastore-backed rate limiter. The subscriber
-// table is ground truth for consent; Resend's audience is a best-effort mirror
-// (see app/api/subscribe/route.ts).
+// table is ground truth for consent (see app/api/subscribe/route.ts).
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

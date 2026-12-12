@@ -146,6 +146,19 @@ meetings / people / team are team-operational and look like they belong in ops.)
   verified email onto an existing `users` row — never auto-created — so Archie
   needs a Vault account before he can sign in. Revert with
   `VAULT_REQUIRE_VAULT=false` and recreate `web` + `admin`.
+- **Email moved from Resend to Nightmail** (Dec 2026): `lib/nightmail.ts` is a
+  plain REST client (`POST /v1/emails/send`, Idempotency-Key support), and
+  `lib/resend.ts` became `lib/email.ts` keeping every template plus
+  `FROM_EMAIL`/`REPLY_TO`. All six senders (order confirmation, dispatch,
+  review request, daily health, welcome code, pickup ready) and the inline
+  sends in the Stripe webhook, university ready/drop-off routes now go through
+  Nightmail. Order and dispatch sends carry deterministic idempotency keys
+  (`order-confirmation:<session>`, `dispatch:<order>`) so a retry cannot
+  double-send. The Resend audience mirror in subscribe/unsubscribe is gone
+  (the subscribers table is ground truth) and the `resend` dependency is
+  removed. The site uses its own Nightmail key ("The Break Surf site",
+  `nm_9e92ff6e`, read+send, limited to `thebreaksurf.co.uk`) rather than
+  SnailMail's.
 
 ## Elsewhere (other systems, tracked here so they don't get forgotten)
 

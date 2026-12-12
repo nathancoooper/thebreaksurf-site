@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getStripe } from '@/lib/stripe';
-import { getResend, FROM_EMAIL, REPLY_TO, sendOrderConfirmation, newOrderAlertHtml } from '@/lib/resend';
+import { FROM_EMAIL, REPLY_TO, sendOrderConfirmation, newOrderAlertHtml } from '@/lib/email';
+import { sendEmail } from '@/lib/nightmail';
 import { consumeCode } from '@/lib/discountCodes';
 import { getDb } from '@/lib/db';
 
@@ -11,7 +12,6 @@ const ALERT_TO = 'nathanjohncooper@tuta.com';
 
 export async function POST(req: NextRequest) {
   const stripe = await getStripe();
-  const resend = await getResend();
   const body = await req.text();
   const sig = req.headers.get('stripe-signature');
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
     const stub = event.data.object as StripeCheckoutSession;
     try {
       const session = await stripe.checkout.sessions.retrieve(stub.id);
-      await handleCheckoutComplete(session, resend);
+      await handleCheckoutComplete(session);
 
       // Burn the newsletter code only once payment completed — an abandoned
       // checkout never consumes it. Idempotent on retry (used_at IS NULL), so
@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
       }
     } catch (err) {
       console.error('[stripe webhook] failed for', stub.id, err);
-      await resend.emails.send({
+      await sendEmail({
         from: FROM_EMAIL,
         to: ALERT_TO,
         subject: `TBS: order webhook failed — ${stub.id}`,
@@ -58,7 +58,7 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({ received: true });
 }
 
-async function handleCheckoutComplete(session: StripeCheckoutSession, resend: import('resend').Resend) {
+async function handleCheckoutComplete(session: StripeCheckoutSession) {
   const email = session.customer_details?.email;
   const customerName = session.customer_details?.name ?? 'there';
   if (!email) return;
@@ -96,6 +96,7 @@ async function handleCheckoutComplete(session: StripeCheckoutSession, resend: im
       subtotal: (session.amount_total ?? 0) - shippingCost,
       shippingAmount: shippingCost,
       total: session.amount_total ?? 0,
+      idempotencyKey: `order-confirmation:${session.id}`,
       shippingAddress: {
         line1: shippingAddress?.line1 ?? '',
         line2: shippingAddress?.line2,
@@ -104,10 +105,11 @@ async function handleCheckoutComplete(session: StripeCheckoutSession, resend: im
         country: shippingAddress?.country ?? 'GB',
       },
     }),
-    resend.emails.send({
+    sendEmail({
       from: FROM_EMAIL,
       to: REPLY_TO,
       subject: `New order — ${session.id.slice(-8).toUpperCase()} — £${((session.amount_total ?? 0) / 100).toFixed(2)}`,
+      idempotencyKey: `new-order:${session.id}`,
       html: newOrderAlertHtml({
         orderReference: session.id.slice(-8).toUpperCase(),
         customerName,

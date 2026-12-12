@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getResend, sendWelcomeSubscription } from '@/lib/resend';
+import { sendWelcomeSubscription } from '@/lib/email';
 import { normaliseEmail, upsertSubscriber, rateLimit } from '@/lib/subscribers';
 import { mintCode, findUnusedCode, SIGNUP_DISCOUNT_PERCENT } from '@/lib/discountCodes';
 
 // Marketing capture for the homepage pop-up. Consent-gated, honeypotted, and
 // rate-limited per IP and per email (a honeypot alone does not stop
-// code-farming). The subscribers table is ground truth; the Resend audience is
-// a best-effort mirror.
+// code-farming). The subscribers table is ground truth for consent.
 
 const IP_MAX_PER_WINDOW = 5;
 const EMAIL_MAX_PER_WINDOW = 3;
@@ -67,21 +66,6 @@ export async function POST(req: NextRequest) {
     const code = reactivated ? (await findUnusedCode(email)) ?? await mintCode(email) : await mintCode(email);
     const appUrl = process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://thebreaksurf.co.uk';
     const unsubscribeUrl = `${appUrl}/api/unsubscribe?token=${token}`;
-
-    // Resend audience mirror — custom properties differentiate this capture
-    // from any future brand/list. Skipped entirely until RESEND_AUDIENCE_ID is
-    // configured; the local row above is what actually matters.
-    const audienceId = process.env.RESEND_AUDIENCE_ID;
-    if (audienceId) {
-      const resend = await getResend();
-      await resend.contacts
-        .create({
-          email,
-          audienceId,
-          properties: { brand: 'break', source: 'homepage-popup' },
-        })
-        .catch(err => console.error('[subscribe] resend contact create failed:', err));
-    }
 
     // A re-activated subscriber gets their (possibly fresh) code by email only.
     await sendWelcomeSubscription({

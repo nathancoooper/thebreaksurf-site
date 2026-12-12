@@ -3,7 +3,7 @@ import { requireAdminFromRequest, unauthorised } from '@/lib/adminAuth';
 import { readDataByKey, writeData } from '@/lib/dataCache';
 import type { OrderRecord, OrderStatus } from '@/lib/orders';
 import { fetchOrderDetails, firstName } from '@/lib/orders';
-import { sendDispatchNotification } from '@/lib/resend';
+import { sendDispatchNotification } from '@/lib/email';
 
 const INPOST_TRACKING_URL = 'https://inpost.co.uk/tracking';
 
@@ -36,6 +36,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
           trackingNumber: trackingNumber || undefined,
           trackingUrl: trackingNumber ? INPOST_TRACKING_URL : undefined,
           carrier: trackingNumber ? 'InPost' : undefined,
+          idempotencyKey: `dispatch:${id}`,
         });
       }
     } catch (err) {

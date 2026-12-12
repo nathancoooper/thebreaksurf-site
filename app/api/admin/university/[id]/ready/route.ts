@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdminFromRequest, unauthorised } from '@/lib/adminAuth';
 import { ensurePickupToken, getSubmission } from '@/lib/universitySubmissions';
-import { getResend, FROM_EMAIL, REPLY_TO, pickupReadyHtml } from '@/lib/resend';
+import { FROM_EMAIL, REPLY_TO, pickupReadyHtml } from '@/lib/email';
+import { sendEmail } from '@/lib/nightmail';
 
 // Mark-ready + send the student their pickup-booking link (V001: admin taps
 // this when the garment is embroidered; the email holds the /pickup/[token]
@@ -23,11 +24,12 @@ export async function POST(
 
   let emailed = false;
   try {
-    await (await getResend()).emails.send({
+    await sendEmail({
       from: FROM_EMAIL,
       replyTo: REPLY_TO,
       to: submission.studentEmail,
       subject: `Your ${submission.garment} is ready — pick a pick-up slot`,
+      idempotencyKey: `pickup-ready:${id}`,
       html: pickupReadyHtml({
         studentName: submission.studentName,
         garment: submission.garment,
