@@ -29,6 +29,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   if (status === 'sent' && !prev?.sentAt) {
     record.sentAt = new Date().toISOString();
+    const effectiveTracking = trackingNumber || prev?.trackingNumber;
     try {
       const order = await fetchOrderDetails(id);
       if (order) {
@@ -36,9 +37,11 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
           to: order.customerEmail,
           customerName: firstName(order.customerName),
           orderReference: order.orderReference,
-          trackingNumber: trackingNumber || undefined,
-          trackingUrl: trackingNumber ? INPOST_TRACKING_URL : undefined,
-          carrier: trackingNumber ? 'InPost' : undefined,
+          trackingNumber: effectiveTracking || undefined,
+          trackingUrl: effectiveTracking
+            ? `${INPOST_TRACKING_URL}/result?trackingNumber=${encodeURIComponent(effectiveTracking)}`
+            : undefined,
+          carrier: effectiveTracking ? 'InPost' : undefined,
           idempotencyKey: `dispatch:${id}`,
         });
       }

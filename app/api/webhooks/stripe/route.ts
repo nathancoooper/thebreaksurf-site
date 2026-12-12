@@ -4,6 +4,7 @@ import { FROM_EMAIL, REPLY_TO, sendOrderConfirmation, newOrderAlertHtml } from '
 import { sendEmail } from '@/lib/nightmail';
 import { consumeCode } from '@/lib/discountCodes';
 import { getDb } from '@/lib/db';
+import { shortRef } from '@/lib/orders';
 
 type StripeEvent = import('stripe').default.Event;
 type StripeCheckoutSession = import('stripe').default.Checkout.Session;
@@ -91,7 +92,7 @@ async function handleCheckoutComplete(session: StripeCheckoutSession) {
     sendOrderConfirmation({
       to: email,
       customerName: customerName.split(' ')[0],
-      orderReference: session.id.slice(-8).toUpperCase(),
+      orderReference: shortRef(session.id),
       items,
       subtotal: (session.amount_total ?? 0) - shippingCost,
       shippingAmount: shippingCost,
@@ -108,10 +109,10 @@ async function handleCheckoutComplete(session: StripeCheckoutSession) {
     sendEmail({
       from: FROM_EMAIL,
       to: REPLY_TO,
-      subject: `New order — ${session.id.slice(-8).toUpperCase()} — £${((session.amount_total ?? 0) / 100).toFixed(2)}`,
+      subject: `New order — ${shortRef(session.id)} — £${((session.amount_total ?? 0) / 100).toFixed(2)}`,
       idempotencyKey: `new-order:${session.id}`,
       html: newOrderAlertHtml({
-        orderReference: session.id.slice(-8).toUpperCase(),
+        orderReference: shortRef(session.id),
         customerName,
         customerEmail: email,
         total: session.amount_total ?? 0,

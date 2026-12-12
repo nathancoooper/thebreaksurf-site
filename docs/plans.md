@@ -167,7 +167,10 @@ meetings / people / team are team-operational and look like they belong in ops.)
   tracking number with a "Send on its way email" button, and "Delivered" asks
   "Has this order arrived with the customer?" (no email). The dialog also says
   when the on-its-way email was already sent (from `sentAt`), so confirming
-  again only updates tracking.
+  again only updates tracking. Both order emails and the new-order alert now
+  share one reference format (`shortRef`, `TBS-XXXXXXXX`), and the tracking
+  button links to `inpost.co.uk/tracking/result?trackingNumber=…` for the
+  order's actual number.
 
 ## Elsewhere (other systems, tracked here so they don't get forgotten)
 
