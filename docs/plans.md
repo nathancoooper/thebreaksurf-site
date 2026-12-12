@@ -159,6 +159,15 @@ meetings / people / team are team-operational and look like they belong in ops.)
   removed. The site uses its own Nightmail key ("The Break Surf site",
   `nm_9e92ff6e`, read+send, limited to `thebreaksurf.co.uk`) rather than
   SnailMail's.
+- **Order status updates fixed and made deliberate** (Dec 2026): the PATCH
+  handler spread the saved record after the new status, so every update after
+  the first returned 200 but stored nothing. Now the record spreads first and
+  `status`/`trackingNumber` win. The orders page confirms before changing
+  status: "On its way" (renamed from Sent) opens a dialog for the InPost
+  tracking number with a "Send on its way email" button, and "Delivered" asks
+  "Has this order arrived with the customer?" (no email). The dialog also says
+  when the on-its-way email was already sent (from `sentAt`), so confirming
+  again only updates tracking.
 
 ## Elsewhere (other systems, tracked here so they don't get forgotten)
 

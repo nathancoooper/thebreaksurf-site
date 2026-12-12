@@ -73,6 +73,7 @@ export async function GET(req: NextRequest) {
         currency: s.currency,
         status: statuses[s.id]?.status ?? 'placed',
         trackingNumber: statuses[s.id]?.trackingNumber ?? null,
+        sentAt: statuses[s.id]?.sentAt ?? null,
       }))
   );
 

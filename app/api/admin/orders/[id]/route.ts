@@ -19,8 +19,11 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   const record: OrderRecord & { id: string } = {
     id,
-    status,
+    // Spread the saved record FIRST: spreading it after `status` silently
+    // overwrote the new value with the old one, so every update after the
+    // first one returned 200 but changed nothing.
     ...(prev ?? {}),
+    status,
     ...(trackingNumber ? { trackingNumber } : {}),
   };
 
