@@ -172,6 +172,15 @@ meetings / people / team are team-operational and look like they belong in ops.)
   button links to `inpost.co.uk/tracking/result?trackingNumber=…` for the
   order's actual number.
 
+- **Admin split out of this repo** (Dec 2026): `app/admin`, `app/api/admin`,
+  `app/api/auth`, `components/admin`, the admin auth libs (`adminAuth`, `auth`,
+  `passkeys`, `totp`, `loginAudit`, `vaultAuth`) and 20 admin-only libs now live
+  in `nathancoooper/thebreaksurf-admin`. `proxy.ts` here is maintenance mode +
+  public cache headers only; the admin gate lives in that repo. Production has
+  NOT been redeployed from the split yet: `/root/thebreaksurf-site` still runs
+  the combined image, and its compose file still defines the `admin` service, so
+  do not deploy this repo wholesale until the admin service is re-homed.
+
 ## Elsewhere (other systems, tracked here so they don't get forgotten)
 
 - **ops-dashboard**: homepage ported into the app (was a static prototype),
