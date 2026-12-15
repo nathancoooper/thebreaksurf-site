@@ -1,3 +1,5 @@
+<img src="docs/banner.svg" alt="The Break Surf" width="100%">
+
 # The Break Surf
 
 The Break Surf shop and admin panel: one Next.js app serving the public storefront and the admin panel from a single image and one MariaDB database.

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 240" width="1200" height="240" role="img" aria-label="The Break Surf banner placeholder">
+  <rect width="1200" height="240" fill="#f5f2ec"/>
+  <rect x="16" y="16" width="1168" height="208" rx="12" fill="none" stroke="#c4622d" stroke-dasharray="10 8" stroke-width="2"/>
+  <text x="600" y="118" text-anchor="middle" font-family="Georgia, serif" font-size="56" letter-spacing="6" fill="#1c1c1c">THE BREAK SURF</text>
+  <text x="600" y="166" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" letter-spacing="4" fill="#c4622d">BANNER PLACEHOLDER</text>
+</svg>
