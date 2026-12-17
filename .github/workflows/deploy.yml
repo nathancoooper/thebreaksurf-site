@@ -22,7 +22,9 @@ jobs:
           script: |
             set -e
 
-            cd /home/cooper2n/Documents/thebreaksite
+            # The site checkout lives here on the VPS; the old
+            # /home/cooper2n/Documents/thebreaksite path no longer exists.
+            cd /root/thebreaksurf-site
 
             echo ">>> Pulling latest code..."
             git pull origin main
