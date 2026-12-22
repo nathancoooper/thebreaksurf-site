@@ -203,3 +203,18 @@ meetings / people / team are team-operational and look like they belong in ops.)
 - **SnailMail**: mail to `receipts@` is diverted into its own mailbox; the
   receipts alerting and any needs-reply feed still depend on a finance-side or
   worker-side endpoint.
+
+## Email sending moved to Ops (Dec 2026)
+
+Shop transactional emails no longer send from this repo. The Stripe
+webhook here (`app/api/webhooks/stripe`, endpoint
+`we_1Trb4N9Jx6KL1oDwzu7AOpcE`) is DISCOUNTS ONLY and must never send
+order emails again. Order confirmations, new-order alerts, dispatch,
+review requests and the daily health report all fire from the Operations
+dashboard (`app/api/webhooks/stripe` + `/api/cron/*` in the operations
+repo, endpoint `we_1UpSiZ9Jx6KL1oDwMWccXZsI`) through Nightmail. The
+Finance app's Resend sending was retired the same day. The shop
+`pending_checkouts` row is the Ops webhook's processed-marker — Ops
+deletes it after both emails succeed. Watchdog scripts
+(`infra/cache-watchdog.sh`, `infra/connectivity-watchdog.sh`) now alert
+via Nightmail but still need installing on the Pi.
