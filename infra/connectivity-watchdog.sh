@@ -76,12 +76,18 @@ if [ "$fails" -eq 2 ]; then
 fi
 
 if [ "$fails" -eq 2 ] && [ ! -f "$ALERT_SENT_FILE" ] && [ -f "$ENV_FILE" ]; then
-  RESEND_API_KEY=$(grep -E "^RESEND_API_KEY=" "$ENV_FILE" | cut -d= -f2-)
-  if [ -n "$RESEND_API_KEY" ]; then
-    curl -s -m 5 -X POST "https://api.resend.com/emails" \
-      -H "Authorization: Bearer $RESEND_API_KEY" \
+  NIGHTMAIL_API_KEY=$(grep -E "^NIGHTMAIL_API_KEY=" "$ENV_FILE" | cut -d= -f2-)
+  NIGHTMAIL_URL=$(grep -E "^NIGHTMAIL_URL=" "$ENV_FILE" | cut -d= -f2-)
+  NIGHTMAIL_URL=${NIGHTMAIL_URL:-https://nightmail.dev}
+  if [ -n "$NIGHTMAIL_API_KEY" ]; then
+    NIGHTMAIL_PAYLOAD=$(cat <<PAYLOAD
+{"from": "The Break Surf <orders@thebreaksurf.co.uk>", "to": ["nathan@thebreaksurf.co.uk"], "subject": "Pi connectivity trouble", "text": "The Pi has failed ${fails} consecutive internet connectivity checks and may reboot automatically if this continues."}
+PAYLOAD
+    )
+    curl -s -m 5 -X POST "$NIGHTMAIL_URL/v1/emails/send" \
+      -H "Authorization: Bearer $NIGHTMAIL_API_KEY" \
       -H "Content-Type: application/json" \
-      -d "{\"from\":\"The Break Surf <orders@thebreaksurf.co.uk>\",\"to\":\"nathan@thebreaksurf.co.uk\",\"subject\":\"Pi connectivity trouble\",\"text\":\"The Pi has failed $fails consecutive internet connectivity checks and may reboot automatically if this continues.\"}" \
+      -d "$NIGHTMAIL_PAYLOAD" \
       >/dev/null 2>&1 || true
   fi
   touch "$ALERT_SENT_FILE"
