@@ -32,12 +32,18 @@ echo "$fails" > "$FAIL_COUNT_FILE"
 logger -t cache-watchdog "Cloudflare cache not HIT (check $fails/$MAX_FAILS, statuses: '$status1' '$status2')"
 
 if [ "$fails" -ge "$MAX_FAILS" ] && [ ! -f "$ALERT_SENT_FILE" ] && [ -f "$ENV_FILE" ]; then
-  RESEND_API_KEY=$(grep -E "^RESEND_API_KEY=" "$ENV_FILE" | cut -d= -f2-)
-  if [ -n "$RESEND_API_KEY" ]; then
-    curl -s -m 5 -X POST "https://api.resend.com/emails" \
-      -H "Authorization: Bearer $RESEND_API_KEY" \
+  NIGHTMAIL_API_KEY=$(grep -E "^NIGHTMAIL_API_KEY=" "$ENV_FILE" | cut -d= -f2-)
+  NIGHTMAIL_URL=$(grep -E "^NIGHTMAIL_URL=" "$ENV_FILE" | cut -d= -f2-)
+  NIGHTMAIL_URL=${NIGHTMAIL_URL:-https://nightmail.dev}
+  if [ -n "$NIGHTMAIL_API_KEY" ]; then
+    NIGHTMAIL_PAYLOAD=$(cat <<PAYLOAD
+{"from": "The Break Surf <orders@thebreaksurf.co.uk>", "to": ["nathan@thebreaksurf.co.uk"], "subject": "Cloudflare cache appears to have stopped working", "text": "The public site has failed ${fails} consecutive checks for a Cloudflare cache HIT on https://thebreaksurf.co.uk/construction. Visitors may currently be hitting your origin server directly on every request instead of being served from Cloudflare's edge. Check the Cache Rule in your Cloudflare dashboard (Rules > Cache Rules) to confirm it is still enabled and the zone is proxied (orange cloud)."}
+PAYLOAD
+    )
+    curl -s -m 5 -X POST "$NIGHTMAIL_URL/v1/emails/send" \
+      -H "Authorization: Bearer $NIGHTMAIL_API_KEY" \
       -H "Content-Type: application/json" \
-      -d "{\"from\":\"The Break Surf <orders@thebreaksurf.co.uk>\",\"to\":\"nathan@thebreaksurf.co.uk\",\"subject\":\"Cloudflare cache appears to have stopped working\",\"text\":\"The public site has failed $fails consecutive checks for a Cloudflare cache HIT on $CHECK_URL. Visitors may currently be hitting your origin server directly on every request instead of being served from Cloudflare's edge. Check the Cache Rule in your Cloudflare dashboard (Rules > Cache Rules) to confirm it is still enabled and the zone is proxied (orange cloud).\"}" \
+      -d "$NIGHTMAIL_PAYLOAD" \
       >/dev/null 2>&1 || true
   fi
   touch "$ALERT_SENT_FILE"
